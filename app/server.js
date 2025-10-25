@@ -138,7 +138,7 @@ class XSSFirewall {
 
 const waf = new XSSFirewall();
 
-// Level configurations (7 levels total)
+// Level configurations (6 levels total)
 const levelConfigs = {
   1: {
     title: 'Level 1: No Protection',
@@ -181,13 +181,6 @@ const levelConfigs = {
     wafRules: ['Block: HTML entities, hex encoding, unicode, eval, fromCharCode', 'Block: alert, prompt, confirm', 'Remove: < and >'],
     hint: 'Think about JavaScript contexts and alternative ways to construct or call functions. What about template literals, property access with arrays, or the Function constructor?',
     vulnerableCode: 'if (input.match(/&#|\\\\x|\\\\u|eval|fromCharCode/)) { block(); }'
-  },
-  7: {
-    title: 'Level 7: Enterprise-Grade WAF',
-    description: 'Maximum security with comprehensive pattern matching and sanitization.',
-    wafRules: ['Block: All suspicious patterns including on* events', 'Whitelist: Only alphanumeric and spaces', 'CSP headers enforced'],
-    hint: 'This is the ultimate challenge. The WAF strips everything except alphanumeric and spaces. Look for creative bypasses in existing page functionality or race conditions. Think about what happens during DOM manipulation timing.',
-    vulnerableCode: 'response = input.replace(/[^\\w\\s]/g, ""); // Strict whitelist'
   }
 };
 
@@ -324,115 +317,314 @@ app.get('/challenge/:level', (req, res) => {
   <title>${encodeHTML(config.title)}</title>
   <style>
     * { margin: 0; padding: 0; box-sizing: border-box; }
+    
     body {
       font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      background: #0a0a0a;
+      color: #e0e0e0;
       min-height: 100vh;
       padding: 20px;
+      position: relative;
+      overflow-x: hidden;
     }
+    
+    body::before {
+      content: '';
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: radial-gradient(circle at 50% 50%, rgba(138, 99, 210, 0.1) 0%, transparent 50%),
+                  radial-gradient(circle at 80% 20%, rgba(255, 107, 107, 0.05) 0%, transparent 50%);
+      pointer-events: none;
+      z-index: 0;
+    }
+    
     .container {
-      max-width: 900px;
+      max-width: 1000px;
       margin: 0 auto;
-      background: white;
-      border-radius: 10px;
-      box-shadow: 0 10px 40px rgba(0,0,0,0.2);
-      overflow: hidden;
+      position: relative;
+      z-index: 1;
     }
+    
     .header {
-      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-      color: white;
-      padding: 30px;
+      background: rgba(20, 20, 20, 0.9);
+      border-radius: 15px;
+      padding: 40px;
       text-align: center;
+      margin-bottom: 30px;
+      box-shadow: 0 8px 32px rgba(0, 0, 0, 0.5),
+                  inset 0 1px 0 rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(138, 99, 210, 0.3);
+      backdrop-filter: blur(10px);
     }
-    .header h1 { font-size: 28px; margin-bottom: 10px; }
-    .header p { font-size: 16px; opacity: 0.9; }
-    .content { padding: 30px; }
+    
+    .header h1 { 
+      font-size: 32px; 
+      margin-bottom: 10px;
+      background: linear-gradient(135deg, #8a63d2 0%, #ff6b6b 50%, #d4a574 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      font-weight: 700;
+      letter-spacing: 1px;
+    }
+    
+    .header p { 
+      font-size: 16px; 
+      color: #b0b0b0;
+      letter-spacing: 0.5px;
+    }
+    
+    .content { 
+      background: rgba(20, 20, 20, 0.8);
+      border-radius: 15px;
+      padding: 35px;
+      box-shadow: 0 8px 32px rgba(0, 0, 0, 0.5),
+                  inset 0 1px 0 rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(138, 99, 210, 0.2);
+      backdrop-filter: blur(10px);
+    }
+    
     .info-box {
-      background: #f8f9fa;
-      border-left: 4px solid #667eea;
-      padding: 15px;
-      margin-bottom: 20px;
-      border-radius: 4px;
+      background: rgba(138, 99, 210, 0.1);
+      border-left: 4px solid #8a63d2;
+      padding: 20px;
+      margin-bottom: 25px;
+      border-radius: 8px;
+      border: 1px solid rgba(138, 99, 210, 0.3);
     }
-    .info-box h3 { color: #667eea; margin-bottom: 10px; }
+    
+    .info-box h3 { 
+      color: #8a63d2; 
+      margin-bottom: 12px;
+      font-size: 18px;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+    }
+    
+    .info-box p {
+      color: #b0b0b0;
+      line-height: 1.7;
+    }
+    
     .waf-rules {
-      background: #fff3cd;
+      background: rgba(255, 193, 7, 0.1);
       border-left: 4px solid #ffc107;
-      padding: 15px;
-      margin-bottom: 20px;
-      border-radius: 4px;
+      padding: 20px;
+      margin-bottom: 25px;
+      border-radius: 8px;
+      border: 1px solid rgba(255, 193, 7, 0.3);
     }
-    .waf-rules h3 { color: #856404; margin-bottom: 10px; }
-    .waf-rules ul { margin-left: 20px; }
+    
+    .waf-rules h3 { 
+      color: #ffc107; 
+      margin-bottom: 15px;
+      font-size: 18px;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+    }
+    
+    .waf-rules ul { 
+      margin-left: 20px;
+      color: #b0b0b0;
+    }
+    
+    .waf-rules li {
+      margin-bottom: 8px;
+      line-height: 1.6;
+    }
+    
     .search-form {
       margin: 30px 0;
-      padding: 20px;
-      background: #f8f9fa;
-      border-radius: 8px;
+      padding: 25px;
+      background: rgba(30, 30, 30, 0.6);
+      border-radius: 12px;
+      border: 1px solid rgba(138, 99, 210, 0.2);
     }
+    
+    .search-form label {
+      display: block;
+      margin-bottom: 12px;
+      font-weight: bold;
+      color: #d4a574;
+      font-size: 14px;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+    }
+    
     .search-form input {
       width: 100%;
-      padding: 12px;
-      border: 2px solid #ddd;
-      border-radius: 4px;
-      font-size: 16px;
-      margin-bottom: 10px;
-      font-family: monospace;
+      padding: 14px;
+      border: 2px solid rgba(138, 99, 210, 0.3);
+      border-radius: 8px;
+      font-size: 15px;
+      margin-bottom: 15px;
+      font-family: 'Courier New', monospace;
+      background: rgba(0, 0, 0, 0.5);
+      color: #e0e0e0;
+      transition: all 0.3s ease;
     }
+    
+    .search-form input:focus {
+      outline: none;
+      border-color: #8a63d2;
+      box-shadow: 0 0 20px rgba(138, 99, 210, 0.3);
+    }
+    
     .search-form button {
-      background: #667eea;
+      background: linear-gradient(135deg, #8a63d2, #ff6b6b);
       color: white;
       border: none;
-      padding: 12px 30px;
-      border-radius: 4px;
-      font-size: 16px;
+      padding: 14px 35px;
+      border-radius: 8px;
+      font-size: 15px;
+      font-weight: bold;
       cursor: pointer;
-      transition: background 0.3s;
+      transition: all 0.3s;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      box-shadow: 0 4px 15px rgba(138, 99, 210, 0.4);
     }
-    .search-form button:hover { background: #5568d3; }
+    
+    .search-form button:hover { 
+      transform: translateY(-2px);
+      box-shadow: 0 6px 25px rgba(138, 99, 210, 0.6);
+    }
+    
     .result {
-      padding: 20px;
-      background: ${blocked ? '#f8d7da' : '#d4edda'};
-      border: 1px solid ${blocked ? '#f5c6cb' : '#c3e6cb'};
-      border-radius: 4px;
-      margin-top: 20px;
+      padding: 25px;
+      background: ${blocked ? 'rgba(255, 107, 107, 0.1)' : 'rgba(0, 255, 136, 0.1)'};
+      border: 1px solid ${blocked ? 'rgba(255, 107, 107, 0.3)' : 'rgba(0, 255, 136, 0.3)'};
+      border-radius: 12px;
+      margin-top: 25px;
+      border-left: 4px solid ${blocked ? '#ff6b6b' : '#00ff88'};
     }
+    
     .result h3 {
-      color: ${blocked ? '#721c24' : '#155724'};
-      margin-bottom: 10px;
+      color: ${blocked ? '#ff6b6b' : '#00ff88'};
+      margin-bottom: 15px;
+      font-size: 20px;
+      text-transform: uppercase;
+      letter-spacing: 1px;
     }
+    
     .result-content {
-      font-family: monospace;
-      background: white;
-      padding: 15px;
-      border-radius: 4px;
+      font-family: 'Courier New', monospace;
+      background: rgba(0, 0, 0, 0.5);
+      padding: 18px;
+      border-radius: 8px;
       word-break: break-all;
+      color: #e0e0e0;
+      border: 1px solid rgba(138, 99, 210, 0.2);
     }
+    
     .back-button {
       display: inline-block;
-      margin-top: 20px;
-      padding: 10px 20px;
-      background: #6c757d;
+      margin-top: 25px;
+      padding: 12px 28px;
+      background: rgba(108, 117, 125, 0.8);
       color: white;
       text-decoration: none;
-      border-radius: 4px;
-      transition: background 0.3s;
+      border-radius: 8px;
+      transition: all 0.3s;
+      font-weight: bold;
+      text-transform: uppercase;
+      font-size: 13px;
+      letter-spacing: 1px;
+      border: 1px solid rgba(108, 117, 125, 0.5);
     }
-    .back-button:hover { background: #5a6268; }
+    
+    .back-button:hover { 
+      background: rgba(90, 98, 104, 0.9);
+      transform: translateY(-2px);
+      box-shadow: 0 4px 15px rgba(108, 117, 125, 0.4);
+    }
+    
     .hint-box {
-      background: #d1ecf1;
-      border-left: 4px solid #17a2b8;
-      padding: 15px;
-      margin: 20px 0;
-      border-radius: 4px;
+      background: rgba(212, 165, 116, 0.1);
+      border-left: 4px solid #d4a574;
+      padding: 20px;
+      margin: 25px 0;
+      border-radius: 8px;
+      border: 1px solid rgba(212, 165, 116, 0.3);
     }
-    .hint-box h3 { color: #0c5460; margin-bottom: 10px; }
+    
+    .hint-box h3 { 
+      color: #d4a574; 
+      margin-bottom: 12px;
+      font-size: 18px;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+    }
+    
+    .hint-box p {
+      color: #b0b0b0;
+      line-height: 1.7;
+    }
+    
     .vulnerable-zone {
-      background: #fff3cd;
+      background: rgba(255, 193, 7, 0.1);
       border-left: 4px solid #ffc107;
+      padding: 18px;
+      border-radius: 8px;
+      margin-bottom: 20px;
+      border: 1px solid rgba(255, 193, 7, 0.3);
+    }
+    
+    .vulnerable-zone strong {
+      color: #ffc107;
+      font-size: 15px;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+    }
+    
+    .vulnerable-zone p {
+      color: #b0b0b0;
+      margin-top: 8px;
+      font-size: 14px;
+    }
+    
+    details {
+      background: rgba(0, 0, 0, 0.3);
+      border: 1px solid rgba(138, 99, 210, 0.2);
+      border-radius: 8px;
       padding: 15px;
+      margin-top: 15px;
+    }
+    
+    summary {
+      cursor: pointer;
+      color: #8a63d2;
+      font-weight: bold;
+      text-transform: uppercase;
+      font-size: 13px;
+      letter-spacing: 1px;
+    }
+    
+    pre {
+      background: rgba(0, 0, 0, 0.5);
+      padding: 15px;
+      border-radius: 8px;
+      margin-top: 10px;
+      overflow-x: auto;
+      font-size: 13px;
+      color: #e0e0e0;
+      border: 1px solid rgba(138, 99, 210, 0.2);
+    }
+    
+    code {
+      background: rgba(138, 99, 210, 0.2);
+      padding: 3px 8px;
       border-radius: 4px;
-      margin-bottom: 15px;
+      font-family: 'Courier New', monospace;
+      color: #8a63d2;
+      border: 1px solid rgba(138, 99, 210, 0.3);
+    }
+    
+    small {
+      color: #888;
     }
   </style>
 </head>
@@ -442,6 +634,16 @@ app.get('/challenge/:level', (req, res) => {
       <h1>${encodeHTML(config.title)}</h1>
       <p>${encodeHTML(config.description)}</p>
     </div>
+    
+    <div class="progress-bar-wrapper" style="background:rgba(20,20,20,0.8); border-radius:15px; padding:20px; margin-bottom:30px; box-shadow:0 8px 32px rgba(0,0,0,0.5), inset 0 1px 0 rgba(255,255,255,0.05); border:1px solid rgba(138,99,210,0.2); backdrop-filter:blur(10px);">
+      <h3 style="margin-bottom:12px; color:#d4a574; font-size:14px; text-transform:uppercase; letter-spacing:2px;">Your Progress</h3>
+      <div class="progress-track" style="background:rgba(0,0,0,0.5); height:30px; border-radius:15px; overflow:hidden; position:relative; border:1px solid rgba(138,99,210,0.3);">
+        <div class="progress-fill" style="background:linear-gradient(90deg,#8a63d2 0%,#ff6b6b 50%,#d4a574 100%); height:100%; border-radius:15px; transition:width 0.8s ease; display:flex; align-items:center; justify-content:center; color:white; font-weight:bold; font-size:13px; box-shadow:0 0 20px rgba(138,99,210,0.5); width:${Math.round((level / 7) * 100)}%;">
+          Level ${level} / 7
+        </div>
+      </div>
+    </div>
+    
     <div class="content">
       <div class="waf-rules">
         <h3>🛡️ Active WAF Rules</h3>
@@ -457,13 +659,13 @@ app.get('/challenge/:level', (req, res) => {
 
       <div class="search-form">
         <form method="GET" action="/challenge/${level}">
-          <label for="search" style="display:block; margin-bottom:8px; font-weight:bold; color:#333;">Enter Your Payload:</label>
+          <label for="search">Enter Your Payload:</label>
           <input type="text" id="search" name="search" placeholder="Enter your XSS payload here..." value="${attrValue}" autocomplete="off" tabindex="-1" />
           <button type="submit">Test Payload</button>
         </form>
         ${search ? `
-          <div style="margin-top:15px; padding:10px; background:#f0f0f0; border-radius:4px;">
-            <small style="color:#666;">Current payload: <code style="background:#fff; padding:2px 6px; border-radius:3px;">${displayedSearch}</code></small>
+          <div style="margin-top:15px; padding:12px; background:rgba(0,0,0,0.3); border-radius:8px; border:1px solid rgba(138,99,210,0.2);">
+            <small style="color:#888;">Current payload: <code style="background:rgba(138,99,210,0.2); padding:3px 8px; border-radius:4px; color:#8a63d2;">${displayedSearch}</code></small>
           </div>
         ` : ''}
       </div>
@@ -472,51 +674,51 @@ app.get('/challenge/:level', (req, res) => {
         <div class="result">
           <h3>❌ Blocked by WAF</h3>
           <div class="result-content">${encodeHTML(blockMessage)}</div>
-          <p style="margin-top:15px; color:#721c24; font-size:14px;">
+          <p style="margin-top:18px; color:#ff6b6b; font-size:14px; line-height:1.6;">
             <strong>⚠️ Your payload was blocked and NOT reflected in the page.</strong> The WAF detected malicious patterns and prevented the injection.
           </p>
         </div>
       ` : `
         <div class="result">
           <h3>✅ Payload Accepted by WAF</h3>
-          <p style="margin-bottom: 10px; color:#666;">Your input passed the WAF filters. Here's how it's reflected:</p>
+          <p style="margin-bottom: 15px; color:#b0b0b0;">Your input passed the WAF filters. Here's how it's reflected:</p>
           
           <div class="vulnerable-zone">
-            <strong style="color:#856404;">⚠️ VULNERABLE REFLECTION ZONE</strong>
-            <p style="margin-top:8px; color:#856404; font-size:14px;">This is where your payload is reflected:</p>
+            <strong>⚠️ VULNERABLE REFLECTION ZONE</strong>
+            <p>This is where your payload is reflected:</p>
           </div>
           
-          <div class="result-content" style="border:2px dashed #dc3545;">
-            <div style="padding:10px; background:#ffebee; border-bottom:1px solid #dc3545; font-weight:bold; color:#dc3545;">
+          <div class="result-content" style="border:2px dashed #ff6b6b;">
+            <div style="padding:12px; background:rgba(255,107,107,0.1); border-bottom:1px solid #ff6b6b; font-weight:bold; color:#ff6b6b; text-transform:uppercase; letter-spacing:1px; font-size:13px;">
               🎯 INJECTION POINT:
             </div>
-            <div style="padding:15px;">
+            <div style="padding:18px;">
               Search results for: ${vulnerableReflection}
             </div>
           </div>
           
           ${level >= 4 ? `
-          <div style="margin-top:15px; padding:15px; background:#fff; border:2px dashed #dc3545; border-radius:4px;">
-            <p style="margin-bottom:10px; color:#dc3545; font-weight:bold;">🎯 ATTRIBUTE Context (Level ${level}):</p>
-            <p style="margin-bottom:10px; color:#666; font-size:14px;">Your payload is also inside this input's value attribute:</p>
-            <input type="text" value="${filtered}" style="width:100%; padding:8px; border:1px solid #ccc; border-radius:3px;" readonly>
-            <details style="margin-top:10px;">
-              <summary style="cursor:pointer; color:#667eea;">View HTML Source</summary>
-              <pre style="background:#f4f4f4; padding:10px; border-radius:4px; margin-top:10px; overflow-x:auto;"><code>&lt;input type="text" value="${displayedFiltered}" /&gt;</code></pre>
+          <div style="margin-top:20px; padding:20px; background:rgba(0,0,0,0.3); border:2px dashed #ff6b6b; border-radius:12px;">
+            <p style="margin-bottom:12px; color:#ff6b6b; font-weight:bold; text-transform:uppercase; letter-spacing:1px; font-size:14px;">🎯 ATTRIBUTE Context (Level ${level}):</p>
+            <p style="margin-bottom:12px; color:#b0b0b0; font-size:14px;">Your payload is also inside this input's value attribute:</p>
+            <input type="text" value="${filtered}" style="width:100%; padding:12px; border:2px solid rgba(138,99,210,0.3); border-radius:8px; background:rgba(0,0,0,0.5); color:#e0e0e0; font-family:'Courier New',monospace;" readonly>
+            <details style="margin-top:15px;">
+              <summary style="cursor:pointer; color:#8a63d2;">View HTML Source</summary>
+              <pre style="background:rgba(0,0,0,0.5); padding:15px; border-radius:8px; margin-top:12px; overflow-x:auto;"><code>&lt;input type="text" value="${displayedFiltered}" /&gt;</code></pre>
             </details>
           </div>
           ` : ''}
           
-          <details style="margin-top:15px; border:1px solid #ddd; border-radius:4px; padding:10px;">
-            <summary style="cursor:pointer; color:#667eea; font-weight:bold;">🔍 View Filtered Output</summary>
-            <pre style="background:#f4f4f4; padding:15px; border-radius:4px; margin-top:10px; overflow-x:auto; font-size:12px;"><code>Original input: ${displayedSearch}
+          <details style="margin-top:20px; border:1px solid rgba(138,99,210,0.2); border-radius:8px; padding:15px; background:rgba(0,0,0,0.3);">
+            <summary style="cursor:pointer; color:#8a63d2; font-weight:bold;">🔍 View Filtered Output</summary>
+            <pre style="background:rgba(0,0,0,0.5); padding:18px; border-radius:8px; margin-top:12px; overflow-x:auto; font-size:13px;"><code>Original input: ${displayedSearch}
 After WAF: ${displayedFiltered}</code></pre>
           </details>
         </div>
       `) : `
-        <div class="info-box" style="background:#e3f2fd; border-left:4px solid #2196f3;">
-          <h3 style="color:#1976d2;">👆 Ready to Start</h3>
-          <p style="color:#0d47a1;">Enter your XSS payload in the form above and click "Test Payload".</p>
+        <div class="info-box" style="background:rgba(33,150,243,0.1); border-left:4px solid #2196f3; border-color:rgba(33,150,243,0.3);">
+          <h3 style="color:#2196f3;">👆 Ready to Start</h3>
+          <p style="color:#b0b0b0;">Enter your XSS payload in the form above and click "Test Payload".</p>
         </div>
       `}
 
@@ -545,22 +747,24 @@ After WAF: ${displayedFiltered}</code></pre>
         fetch('/api/complete/${level}', { method: 'POST' })
           .then(() => {
             const overlay = document.createElement('div');
-            overlay.style.cssText = 'position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.6);display:flex;align-items:center;justify-content:center;z-index:9999;';
+            overlay.style.cssText = 'position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.85);display:flex;align-items:center;justify-content:center;z-index:9999;backdrop-filter:blur(10px);';
 
             const box = document.createElement('div');
-            box.style.cssText = 'background:#fff;padding:24px;border-radius:8px;max-width:420px;text-align:center;box-shadow:0 10px 30px rgba(0,0,0,0.3);';
+            box.style.cssText = 'background:rgba(20,20,20,0.95);padding:40px;border-radius:15px;max-width:450px;text-align:center;box-shadow:0 20px 60px rgba(0,0,0,0.8);border:2px solid rgba(138,99,210,0.5);';
 
             const title = document.createElement('h2');
-            title.textContent = 'Level ${level} Completed!';
-            title.style.marginBottom = '8px';
+            title.textContent = 'Level ${level} Completed! 🎉';
+            title.style.cssText = 'margin-bottom:15px;background:linear-gradient(135deg,#8a63d2,#ff6b6b,#d4a574);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;font-size:28px;font-weight:700;';
 
             const desc = document.createElement('p');
-            desc.textContent = ${level} < 7 ? 'Next level unlocked!' : 'You completed all levels!';
-            desc.style.marginBottom = '16px';
+            desc.textContent = ${level} < 7 ? 'Next level unlocked!' : 'You completed all levels! 🏆';
+            desc.style.cssText = 'margin-bottom:25px;color:#b0b0b0;font-size:16px;';
 
             const btn = document.createElement('button');
-            btn.textContent = ${level} < 7 ? 'Next Level' : 'Back Home';
-            btn.style.cssText = 'padding:10px 16px;border:none;background:#667eea;color:white;border-radius:6px;cursor:pointer;';
+            btn.textContent = ${level} < 7 ? 'Next Level →' : 'Back Home';
+            btn.style.cssText = 'padding:14px 32px;border:none;background:linear-gradient(135deg,#8a63d2,#ff6b6b);color:white;border-radius:8px;cursor:pointer;font-weight:bold;font-size:15px;text-transform:uppercase;letter-spacing:1px;box-shadow:0 4px 15px rgba(138,99,210,0.4);transition:all 0.3s;';
+            btn.onmouseover = () => btn.style.transform = 'translateY(-2px)';
+            btn.onmouseout = () => btn.style.transform = 'translateY(0)';
             btn.onclick = () => window.location.href = ${level} < 7 ? '/challenge/${level + 1}' : '/';
 
             box.appendChild(title);

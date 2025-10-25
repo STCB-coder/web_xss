@@ -1,0 +1,587 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>XSS Challenge Platform - Master the Web</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      background: #0a0a0a;
+      color: #e0e0e0;
+      min-height: 100vh;
+      padding: 20px;
+      position: relative;
+      overflow-x: hidden;
+    }
+
+    body::before {
+      content: '';
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: radial-gradient(circle at 50% 50%, rgba(138, 99, 210, 0.1) 0%, transparent 50%),
+                  radial-gradient(circle at 80% 20%, rgba(255, 107, 107, 0.05) 0%, transparent 50%);
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .container {
+      max-width: 1400px;
+      margin: 0 auto;
+      position: relative;
+      z-index: 1;
+    }
+
+    .header {
+      text-align: center;
+      margin-bottom: 60px;
+      padding: 40px 20px 20px;
+      position: relative;
+    }
+
+    .hero-image {
+      width: 280px;
+      height: 280px;
+      margin: 0 auto 30px;
+      border-radius: 50%;
+      overflow: hidden;
+      border: 3px solid #8a63d2;
+      box-shadow: 0 0 40px rgba(138, 99, 210, 0.4),
+                  0 0 80px rgba(138, 99, 210, 0.2),
+                  inset 0 0 40px rgba(138, 99, 210, 0.1);
+      position: relative;
+      animation: pulse 3s ease-in-out infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% {
+        box-shadow: 0 0 40px rgba(138, 99, 210, 0.4),
+                    0 0 80px rgba(138, 99, 210, 0.2),
+                    inset 0 0 40px rgba(138, 99, 210, 0.1);
+      }
+      50% {
+        box-shadow: 0 0 50px rgba(138, 99, 210, 0.6),
+                    0 0 100px rgba(138, 99, 210, 0.3),
+                    inset 0 0 50px rgba(138, 99, 210, 0.15);
+      }
+    }
+
+    .hero-image img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    .header h1 {
+      font-size: 52px;
+      margin-bottom: 15px;
+      background: linear-gradient(135deg, #8a63d2 0%, #ff6b6b 50%, #d4a574 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      text-shadow: 0 0 30px rgba(138, 99, 210, 0.3);
+      letter-spacing: 2px;
+      font-weight: 700;
+    }
+
+    .header p {
+      font-size: 20px;
+      color: #b0b0b0;
+      letter-spacing: 1px;
+    }
+
+    .progress-bar {
+      background: rgba(20, 20, 20, 0.8);
+      border-radius: 15px;
+      padding: 25px;
+      margin-bottom: 40px;
+      box-shadow: 0 8px 32px rgba(0, 0, 0, 0.5),
+                  inset 0 1px 0 rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(138, 99, 210, 0.2);
+      backdrop-filter: blur(10px);
+    }
+
+    .progress-bar h3 {
+      margin-bottom: 15px;
+      color: #d4a574;
+      font-size: 18px;
+      text-transform: uppercase;
+      letter-spacing: 2px;
+    }
+
+    .progress-track {
+      background: rgba(0, 0, 0, 0.5);
+      height: 35px;
+      border-radius: 17px;
+      overflow: hidden;
+      position: relative;
+      border: 1px solid rgba(138, 99, 210, 0.3);
+    }
+
+    .progress-fill {
+      background: linear-gradient(90deg, #8a63d2 0%, #ff6b6b 50%, #d4a574 100%);
+      height: 100%;
+      border-radius: 17px;
+      transition: width 0.8s ease;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: white;
+      font-weight: bold;
+      font-size: 14px;
+      box-shadow: 0 0 20px rgba(138, 99, 210, 0.5);
+    }
+
+    .levels-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+      gap: 25px;
+      margin-bottom: 50px;
+    }
+
+    .level-card {
+      background: rgba(20, 20, 20, 0.8);
+      border-radius: 15px;
+      padding: 30px;
+      box-shadow: 0 8px 32px rgba(0, 0, 0, 0.5),
+                  inset 0 1px 0 rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(138, 99, 210, 0.2);
+      transition: all 0.4s ease;
+      cursor: pointer;
+      position: relative;
+      overflow: hidden;
+      backdrop-filter: blur(10px);
+    }
+
+    .level-card::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: -100%;
+      width: 100%;
+      height: 100%;
+      background: linear-gradient(90deg, transparent, rgba(138, 99, 210, 0.1), transparent);
+      transition: left 0.5s ease;
+    }
+
+    .level-card:hover::before {
+      left: 100%;
+    }
+
+    .level-card:hover {
+      transform: translateY(-8px);
+      box-shadow: 0 12px 40px rgba(138, 99, 210, 0.4),
+                  inset 0 1px 0 rgba(255, 255, 255, 0.1);
+      border-color: rgba(138, 99, 210, 0.5);
+    }
+
+    .level-card.completed {
+      border-color: rgba(100, 255, 150, 0.4);
+    }
+
+    .level-card.completed::after {
+      content: '✓';
+      position: absolute;
+      top: 15px;
+      right: 15px;
+      width: 45px;
+      height: 45px;
+      background: linear-gradient(135deg, #00ff88, #00cc66);
+      color: #0a0a0a;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 24px;
+      font-weight: bold;
+      box-shadow: 0 0 20px rgba(0, 255, 136, 0.5);
+    }
+
+    .level-card.locked {
+      opacity: 0.4;
+      cursor: not-allowed;
+      border-color: rgba(100, 100, 100, 0.2);
+    }
+
+    .level-card.locked::after {
+      content: '🔒';
+      position: absolute;
+      top: 15px;
+      right: 15px;
+      font-size: 28px;
+      filter: grayscale(1);
+    }
+
+    .level-number {
+      display: inline-block;
+      background: linear-gradient(135deg, #8a63d2, #ff6b6b);
+      color: white;
+      padding: 8px 18px;
+      border-radius: 25px;
+      font-size: 13px;
+      font-weight: bold;
+      margin-bottom: 15px;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      box-shadow: 0 4px 15px rgba(138, 99, 210, 0.3);
+    }
+
+    .level-card h3 {
+      font-size: 24px;
+      margin-bottom: 12px;
+      color: #f0f0f0;
+      font-weight: 600;
+    }
+
+    .level-card p {
+      color: #b0b0b0;
+      line-height: 1.6;
+      margin-bottom: 18px;
+    }
+
+    .difficulty {
+      display: inline-block;
+      padding: 6px 14px;
+      border-radius: 6px;
+      font-size: 11px;
+      font-weight: bold;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+    }
+
+    .difficulty.easy { 
+      background: rgba(0, 255, 136, 0.2); 
+      color: #00ff88; 
+      border: 1px solid rgba(0, 255, 136, 0.3);
+    }
+    .difficulty.medium { 
+      background: rgba(255, 193, 7, 0.2); 
+      color: #ffc107; 
+      border: 1px solid rgba(255, 193, 7, 0.3);
+    }
+    .difficulty.hard { 
+      background: rgba(255, 107, 107, 0.2); 
+      color: #ff6b6b; 
+      border: 1px solid rgba(255, 107, 107, 0.3);
+    }
+
+    .start-button {
+      display: inline-block;
+      margin-top: 18px;
+      padding: 12px 28px;
+      background: linear-gradient(135deg, #8a63d2, #ff6b6b);
+      color: white;
+      text-decoration: none;
+      border-radius: 8px;
+      font-weight: bold;
+      transition: all 0.3s;
+      box-shadow: 0 4px 15px rgba(138, 99, 210, 0.4);
+      text-transform: uppercase;
+      font-size: 13px;
+      letter-spacing: 1px;
+    }
+
+    .start-button:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 6px 25px rgba(138, 99, 210, 0.6);
+    }
+
+    .info-section {
+      background: rgba(20, 20, 20, 0.8);
+      border-radius: 15px;
+      padding: 40px;
+      box-shadow: 0 8px 32px rgba(0, 0, 0, 0.5),
+                  inset 0 1px 0 rgba(255, 255, 255, 0.05);
+      margin-bottom: 40px;
+      border: 1px solid rgba(138, 99, 210, 0.2);
+      backdrop-filter: blur(10px);
+    }
+
+    .info-section h2 {
+      color: #d4a574;
+      margin-bottom: 25px;
+      font-size: 32px;
+      text-transform: uppercase;
+      letter-spacing: 2px;
+      background: linear-gradient(135deg, #d4a574, #8a63d2);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    .info-section h3 {
+      color: #8a63d2;
+      margin-top: 25px;
+      margin-bottom: 15px;
+      font-size: 20px;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+    }
+
+    .info-section p, .info-section ul {
+      color: #b0b0b0;
+      line-height: 1.9;
+      margin-bottom: 18px;
+    }
+
+    .info-section ul {
+      margin-left: 25px;
+    }
+
+    .info-section li {
+      margin-bottom: 10px;
+      color: #c0c0c0;
+    }
+
+    .warning-box strong {
+      color: #ff6b6b;
+      font-size: 16px;
+    }
+
+    footer {
+      text-align: center;
+      color: #666;
+      padding: 30px;
+      font-size: 14px;
+      letter-spacing: 1px;
+    }
+
+    code {
+      background: rgba(138, 99, 210, 0.1);
+      padding: 3px 8px;
+      border-radius: 4px;
+      font-family: 'Courier New', monospace;
+      color: #8a63d2;
+      border: 1px solid rgba(138, 99, 210, 0.2);
+    }
+
+    @media (max-width: 768px) {
+      .hero-image {
+        width: 220px;
+        height: 220px;
+      }
+
+      .header h1 {
+        font-size: 36px;
+      }
+
+      .header p {
+        font-size: 16px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="header">
+      <div class="hero-image">
+        <img src="photo_6041741173031898092_y.jpg" alt="Death's Head Hawkmoth">
+      </div>
+      <h1>🎯 XSS Challenge Platform</h1>
+      <p>Master Reflected XSS Through 6 Progressive Levels</p>
+    </div>
+
+    <div class="progress-bar">
+      <h3>Your Progress</h3>
+      <div class="progress-track">
+        <div class="progress-fill" id="progressFill">0%</div>
+      </div>
+    </div>
+
+    <div class="levels-grid" id="levelsGrid">
+      <!-- Levels will be dynamically loaded here -->
+    </div>
+
+    <div class="info-section">
+      <h2>📚 About This Platform</h2>
+      <p>Welcome to the XSS Challenge Platform! This educational tool is designed to teach you about Reflected Cross-Site Scripting (XSS) vulnerabilities through hands-on practice.</p>
+      
+      <h3>🎓 What You'll Learn</h3>
+      <ul>
+        <li>Understanding reflected XSS vulnerabilities</li>
+        <li>Bypassing Web Application Firewall (WAF) filters</li>
+        <li>HTML and JavaScript injection techniques</li>
+        <li>Context-aware payload construction</li>
+        <li>Real-world security bypass methods</li>
+      </ul>
+
+      <h3>🎯 How It Works</h3>
+      <p>Each level presents a vulnerable web application with increasing security controls. Your goal is to craft a payload that executes in the browser context. As you progress:</p>
+      <ul>
+        <li>Levels become progressively more difficult</li>
+        <li>New WAF rules are introduced</li>
+        <li>Previous security controls remain active</li>
+        <li>Hints are provided when you're stuck</li>
+      </ul>
+
+      <div class="warning-box">
+        <strong>⚠️ Educational Use Only:</strong> This platform is designed for educational purposes. Never use these techniques on real applications without explicit permission. Unauthorized testing is illegal and unethical.
+      </div>
+
+      <h3>🏆 Success Criteria</h3>
+      <p>To complete a level, you must execute the required payload exactly. Other alert values, console output, or non-functional payloads don't count. The payload must:</p>
+      <ul>
+        <li>Be visible in the URL parameters</li>
+        <li>Reflect in the HTTP response source code</li>
+        <li>Execute in the browser context</li>
+        <li>Trigger the required payload specifically</li>
+      </ul>
+
+      <h3>💡 Tips for Success</h3>
+      <ul>
+        <li>Use browser DevTools to inspect the source code</li>
+        <li>Understand what each WAF filter blocks</li>
+        <li>Think creatively about alternative approaches</li>
+        <li>Read the hints carefully - they guide you to the solution</li>
+        <li>Learn from each level before moving forward</li>
+      </ul>
+    </div>
+
+    <footer>
+      <p>Built for security education | Always practice ethical hacking</p>
+    </footer>
+  </div>
+
+  <script>
+    const levelData = [
+      {
+        level: 1,
+        title: 'No Protection',
+        description: 'No protection - Classic XSS',
+        difficulty: 'easy'
+      },
+      {
+        level: 2,
+        title: 'Basic Script Filter',
+        description: 'Basic script tag blocking',
+        difficulty: 'easy'
+      },
+      {
+        level: 3,
+        title: 'Event Handler Filter',
+        description: 'Event handler filtering',
+        difficulty: 'medium'
+      },
+      {
+        level: 4,
+        title: 'Angle Bracket Removal',
+        description: 'Angle bracket removal',
+        difficulty: 'medium'
+      },
+      {
+        level: 5,
+        title: 'Function Blacklist',
+        description: 'Function blacklist (alert/prompt/confirm)',
+        difficulty: 'medium'
+      },
+      {
+        level: 6,
+        title: 'Encoding Detection',
+        description: 'Encoding detection',
+        difficulty: 'hard'
+      }
+    ];
+
+    let userProgress = {
+      currentLevel: 1,
+      completedLevels: []
+    };
+
+    async function loadProgress() {
+      try {
+        const response = await fetch('/api/progress');
+        userProgress = await response.json();
+        renderLevels();
+        updateProgressBar();
+      } catch (error) {
+        console.error('Failed to load progress:', error);
+        renderLevels();
+      }
+    }
+
+    function updateProgressBar() {
+      const percentage = (userProgress.completedLevels.length / 6) * 100;
+      const progressFill = document.getElementById('progressFill');
+      progressFill.style.width = percentage + '%';
+      progressFill.textContent = userProgress.completedLevels.length + ' / 6 Completed';
+    }
+
+    function renderLevels() {
+      const grid = document.getElementById('levelsGrid');
+      grid.innerHTML = '';
+
+      levelData.forEach(level => {
+        const isCompleted = userProgress.completedLevels.includes(level.level);
+        const isLocked = level.level > 1 && !userProgress.completedLevels.includes(level.level - 1);
+
+        const card = document.createElement('div');
+        card.className = 'level-card';
+        if (isCompleted) card.classList.add('completed');
+        if (isLocked) card.classList.add('locked');
+
+        const numberDiv = document.createElement('div');
+        numberDiv.className = 'level-number';
+        numberDiv.textContent = `Level ${level.level}`;
+
+        const title = document.createElement('h3');
+        title.textContent = level.title;
+
+        const desc = document.createElement('p');
+        desc.textContent = level.description || '';
+
+        const diff = document.createElement('span');
+        diff.className = `difficulty ${level.difficulty}`;
+        diff.textContent = level.difficulty;
+
+        card.appendChild(numberDiv);
+        card.appendChild(title);
+        card.appendChild(desc);
+        card.appendChild(diff);
+
+        if (!isLocked) {
+          const start = document.createElement('a');
+          start.href = `/challenge/${level.level}`;
+          start.className = 'start-button';
+          start.textContent = isCompleted ? 'Replay' : 'Start Challenge';
+          start.onclick = (e) => { e.stopPropagation(); };
+          card.appendChild(start);
+
+          card.onclick = (e) => {
+            if (e.target.tagName !== 'A') {
+              window.location.href = `/challenge/${level.level}`;
+            }
+          };
+        } else {
+          const lockMsg = document.createElement('p');
+          lockMsg.style.marginTop = '15px';
+          lockMsg.style.color = '#666';
+          lockMsg.textContent = 'Complete previous level to unlock';
+          card.appendChild(lockMsg);
+        }
+
+        grid.appendChild(card);
+      });
+    }
+
+    loadProgress();
+  </script>
+</body>
+</html>box {
+      background: rgba(255, 107, 107, 0.1);
+      border-left: 4px solid #ff6b6b;
+      padding: 20px;
+      border-radius: 8px;
+      margin: 25px 0;
+      border: 1px solid rgba(255, 107, 107, 0.3);
+    }
+
+    .warning-
